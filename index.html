@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IDAN — Operations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#101218;
+    --panel:#181B23;
+    --panel-2:#1F232D;
+    --border:#2B3040;
+    --border-lit:#3B4256;
+    --text:#E8E5D9;
+    --text-dim:#8B90A3;
+    --amber:#E8A33D;
+    --amber-dim:#8A6A2F;
+    --green:#6FA05A;
+    --green-dim:#3E4F35;
+    --red:#C4482E;
+    --blue:#5B90AE;
+    --font-display:'Oswald',sans-serif;
+    --font-mono:'IBM Plex Mono',monospace;
+    --font-body:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    background:
+      radial-gradient(circle at 15% 0%, rgba(232,163,61,0.05), transparent 40%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--amber);color:#101218;}
+  button{font-family:inherit;cursor:pointer;}
+  textarea,input{font-family:inherit;}
+  a{color:var(--amber);}
+
+  .view{display:none;}
+  .view.active{display:block;}
+
+  /* ---------- TOP BAR ---------- */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 20px;border-bottom:1px solid var(--border);
+    background:rgba(16,18,24,0.9);position:sticky;top:0;z-index:40;
+    backdrop-filter:blur(6px);
+  }
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-mark{
+    width:28px;height:28px;border:1.5px solid var(--amber);
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--font-mono);font-size:12px;color:var(--amber);
+    transform:rotate(45deg);flex-shrink:0;
+  }
+  .brand-mark span{transform:rotate(-45deg);}
+  .brand-name{font-family:var(--font-display);font-size:20px;letter-spacing:3px;text-transform:uppercase;}
+  .brand-status{
+    font-family:var(--font-mono);font-size:10px;color:var(--green);
+    letter-spacing:1px;display:flex;align-items:center;gap:6px;margin-left:6px;
+  }
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.35;}}
+  .topbar-actions{display:flex;gap:8px;}
+  .btn{
+    font-family:var(--font-mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;
+    padding:8px 14px;border:1px solid var(--border-lit);background:var(--panel-2);color:var(--text-dim);
+    transition:all .15s ease;
+  }
+  .btn:hover{border-color:var(--amber);color:var(--amber);}
+  .btn-primary{border-color:var(--amber);color:var(--amber);background:rgba(232,163,61,0.08);}
+  .btn-primary:hover{background:rgba(232,163,61,0.18);}
+  .btn-danger:hover{border-color:var(--red);color:var(--red);}
+  .btn:disabled{opacity:0.4;cursor:not-allowed;}
+  .btn:disabled:hover{border-color:var(--border-lit);color:var(--text-dim);}
+
+  /* ---------- INTAKE ---------- */
+  .intake-wrap{
+    max-width:720px;margin:0 auto;padding:60px 20px 100px;
+  }
+  .intake-eyebrow{
+    font-family:var(--font-mono);font-size:11px;color:var(--amber);
+    letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;
+  }
+  .intake-title{
+    font-family:var(--font-display);font-size:40px;line-height:1.1;
+    text-transform:uppercase;letter-spacing:1px;margin-bottom:14px;
+  }
+  .intake-sub{color:var(--text-dim);font-size:15px;line-height:1.6;margin-bottom:36px;max-width:560px;}
+  .field-label{
+    font-family:var(--font-mono);font-size:11px;color:var(--text-dim);
+    letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;display:block;
+  }
+  .goal-textarea{
+    width:100%;min-height:160px;background:var(--panel);border:1px solid var(--border);
+    color:var(--text);padding:16px;font-size:14px;line-height:1.6;resize:vertical;
+  }
+  .goal-textarea:focus{outline:none;border-color:var(--amber);}
+  .dropzone{
+    margin-top:14px;border:1px dashed var(--border-lit);padding:20px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    background:var(--panel);flex-wrap:wrap;
+  }
+  .dropzone-text{font-size:12px;color:var(--text-dim);font-family:var(--font-mono);}
+  .file-name{color:var(--amber);}
+  .deploy-row{margin-top:28px;display:flex;align-items:center;gap:16px;}
+  .intake-error{color:var(--red);font-family:var(--font-mono);font-size:12px;margin-top:12px;}
+
+  /* ---------- GENERATING ---------- */
+  .gen-wrap{
+    max-width:560px;margin:120px auto;text-align:center;padding:0 20px;
+  }
+  .gen-radar{
+    width:80px;height:80px;border:1px solid var(--border-lit);border-radius:50%;
+    margin:0 auto 30px;position:relative;overflow:hidden;
+  }
+  .gen-radar::before{
+    content:'';position:absolute;top:50%;left:50%;width:50%;height:2px;
+    background:linear-gradient(90deg, var(--amber), transparent);
+    transform-origin:left center;animation:sweep 1.4s linear infinite;
+  }
+  @keyframes sweep{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+  .gen-stage{font-family:var(--font-mono);font-size:12px;letter-spacing:2px;color:var(--amber);text-transform:uppercase;}
+  .gen-note{color:var(--text-dim);font-size:13px;margin-top:10px;}
+
+  /* ---------- DASHBOARD / MISSION CLOCK ---------- */
+  .dash-wrap{max-width:920px;margin:0 auto;padding:24px 20px 120px;}
+  .mission-clock{
+    border:1px solid var(--border);background:var(--panel);padding:20px 24px;margin-bottom:26px;
+  }
+  .mc-top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:16px;}
+  .mc-label{font-family:var(--font-mono);font-size:10px;color:var(--text-dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;}
+  .mc-goal{font-family:var(--font-display);font-size:19px;text-transform:uppercase;letter-spacing:0.5px;max-width:560px;}
+  .mc-stats{display:flex;gap:26px;font-family:var(--font-mono);}
+  .mc-stat-num{font-size:22px;color:var(--amber);}
+  .mc-stat-label{font-size:9px;color:var(--text-dim);letter-spacing:1.5px;text-transform:uppercase;}
+  .gauge{height:8px;background:var(--panel-2);border:1px solid var(--border);position:relative;}
+  .gauge-fill{height:100%;background:repeating-linear-gradient(90deg, var(--amber) 0 6px, #C98A2E 6px 8px);transition:width .4s ease;}
+  .gauge-ticks{display:flex;justify-content:space-between;margin-top:4px;font-family:var(--font-mono);font-size:8px;color:var(--text-dim);}
+
+  .phase-block{margin-bottom:30px;}
+  .phase-head{display:flex;align-items:baseline;gap:12px;margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:8px;}
+  .phase-name{font-family:var(--font-display);font-size:16px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text);}
+  .phase-range{font-family:var(--font-mono);font-size:11px;color:var(--amber-dim);}
+  .phase-checkpoint{font-size:12.5px;color:var(--text-dim);margin-bottom:14px;line-height:1.5;padding-left:2px;border-left:2px solid var(--amber-dim);padding-left:10px;}
+
+  .day-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;}
+  .day-card{
+    border:1px solid var(--border);background:var(--panel);padding:12px 14px;position:relative;
+    cursor:pointer;transition:border-color .15s ease, background .15s ease;
+  }
+  .day-card:hover{border-color:var(--border-lit);}
+  .day-card.done{border-color:var(--green-dim);background:rgba(111,160,90,0.06);}
+  .day-card.rest{border-style:dashed;}
+  .day-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+  .day-num{font-family:var(--font-mono);font-size:11px;color:var(--text-dim);letter-spacing:1px;}
+  .day-card.done .day-num{color:var(--green);}
+  .day-min{font-family:var(--font-mono);font-size:10px;color:var(--text-dim);}
+  .day-task{font-size:13px;line-height:1.45;color:var(--text);}
+  .day-card.done .day-task{color:var(--text-dim);text-decoration:line-through;text-decoration-color:var(--green-dim);}
+  .check{
+    width:16px;height:16px;border:1.5px solid var(--border-lit);flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .day-card.done .check{border-color:var(--green);background:var(--green);}
+  .check::after{content:'';width:8px;height:4px;border-left:1.5px solid var(--bg);border-bottom:1.5px solid var(--bg);transform:rotate(-45deg) translateY(-1px);display:none;}
+  .day-card.done .check::after{display:block;}
+  .day-header-row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+
+  .footer-actions{
+    margin-top:36px;border-top:1px solid var(--border);padding-top:20px;
+    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;
+  }
+  .footer-note{font-size:12px;color:var(--text-dim);font-family:var(--font-mono);}
+
+  /* ---------- WAR ROOM ---------- */
+  .warroom-fab{
+    position:fixed;bottom:22px;right:22px;z-index:50;
+    font-family:var(--font-mono);font-size:11px;letter-spacing:1.5px;text-transform:uppercase;
+    padding:14px 18px;background:var(--amber);color:#14161c;border:none;
+    box-shadow:0 4px 20px rgba(232,163,61,0.35);
+  }
+  .warroom-panel{
+    position:fixed;top:0;right:0;height:100%;width:420px;max-width:100vw;
+    background:#0D0E12;border-left:1px solid var(--border-lit);
+    display:flex;flex-direction:column;z-index:60;
+    transform:translateX(100%);transition:transform .25s ease;
+  }
+  .warroom-panel.open{transform:translateX(0);}
+  .wr-head{
+    padding:16px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;
+    background:var(--panel);
+  }
+  .wr-title{font-family:var(--font-display);font-size:16px;letter-spacing:2px;text-transform:uppercase;color:var(--amber);}
+  .wr-close{background:none;border:none;color:var(--text-dim);font-size:20px;line-height:1;padding:4px 8px;}
+  .wr-close:hover{color:var(--red);}
+  .wr-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;}
+  .wr-msg{font-size:13px;line-height:1.55;font-family:var(--font-mono);}
+  .wr-msg-user{color:var(--text);padding-left:12px;border-left:2px solid var(--border-lit);}
+  .wr-msg-assistant{color:var(--text);padding:10px 12px;background:var(--panel);border-left:2px solid var(--amber);}
+  .wr-msg-role{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);margin-bottom:4px;}
+  .wr-empty{color:var(--text-dim);font-family:var(--font-mono);font-size:12px;line-height:1.7;padding-top:30px;}
+  .wr-input-row{border-top:1px solid var(--border);padding:12px;display:flex;gap:8px;background:var(--panel);}
+  .wr-input{flex:1;background:var(--panel-2);border:1px solid var(--border);color:var(--text);padding:10px 12px;font-size:13px;resize:none;height:44px;}
+  .wr-input:focus{outline:none;border-color:var(--amber);}
+  .wr-send{background:var(--amber);border:none;color:#14161c;padding:0 16px;font-family:var(--font-mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;}
+  .wr-send:disabled{opacity:.4;}
+  .wr-thinking{font-family:var(--font-mono);font-size:11px;color:var(--amber);letter-spacing:1px;}
+
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:55;display:none;}
+  .overlay.open{display:block;}
+
+  /* ---------- MODAL (refine / history) ---------- */
+  .modal{
+    position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;padding:20px;
+    background:rgba(0,0,0,0.65);
+  }
+  .modal.open{display:flex;}
+  .modal-card{
+    background:var(--panel);border:1px solid var(--border-lit);max-width:520px;width:100%;
+    padding:24px;max-height:85vh;overflow-y:auto;
+  }
+  .modal-title{font-family:var(--font-display);font-size:20px;letter-spacing:1.5px;text-transform:uppercase;color:var(--amber);margin-bottom:12px;}
+  .modal-text{font-size:13px;color:var(--text-dim);line-height:1.6;margin-bottom:16px;}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;}
+  .history-row{border-bottom:1px solid var(--border);padding:10px 0;font-size:13px;}
+  .history-row .hn{font-family:var(--font-mono);color:var(--amber);font-size:11px;}
+
+  @media (max-width:640px){
+    .intake-title{font-size:30px;}
+    .warroom-panel{width:100%;}
+    .mc-stats{gap:16px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark"><span>I</span></div>
+    <div class="brand-name">IDAN</div>
+    <div class="brand-status" id="statusLine"><span class="dot"></span>STANDBY</div>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn" id="historyBtn" style="display:none;">Log</button>
+    <button class="btn btn-danger" id="resetBtn" style="display:none;">Reset</button>
+  </div>
+</div>
+
+<!-- INTAKE VIEW -->
+<div class="view" id="view-intake">
+  <div class="intake-wrap">
+    <div class="intake-eyebrow">// New Operation</div>
+    <div class="intake-title">State your objective.</div>
+    <div class="intake-sub">Paste your goal, or upload a document (.txt, .md, .docx, .pdf). IDAN will research practical methods and build your first 30-day operation.</div>
+
+    <label class="field-label">Goal brief</label>
+    <textarea class="goal-textarea" id="goalInput" placeholder="e.g. I want to launch a freelance copywriting business and land my first 3 paying clients within 90 days. I have 10-15 hrs/week, some writing experience, no existing network in the space..."></textarea>
+
+    <div class="dropzone" id="dropzone">
+      <div class="dropzone-text">Or upload a file — <span id="fileNameDisplay">no file selected</span></div>
+      <input type="file" id="fileInput" accept=".txt,.md,.docx,.pdf" style="display:none;">
+      <button class="btn" id="fileBtn">Choose File</button>
+    </div>
+
+    <div class="deploy-row">
+      <button class="btn btn-primary" id="deployBtn" style="padding:12px 28px;">Deploy Operation</button>
+      <span class="footer-note" id="deployHint">This calls the research + planning engine — takes ~20-40s.</span>
+    </div>
+    <div class="footer-note" style="margin-top:10px;opacity:0.7;">Progress is saved in this browser only — it won't follow you to another device.</div>
+    <div class="intake-error" id="intakeError"></div>
+  </div>
+</div>
+
+<!-- GENERATING VIEW -->
+<div class="view" id="view-generating">
+  <div class="gen-wrap">
+    <div class="gen-radar"></div>
+    <div class="gen-stage" id="genStage">SCANNING WEB</div>
+    <div class="gen-note" id="genNote">Pulling practical, field-tested methods for your objective.</div>
+  </div>
+</div>
+
+<!-- DASHBOARD VIEW -->
+<div class="view" id="view-dashboard">
+  <div class="dash-wrap">
+    <div class="mission-clock">
+      <div class="mc-top">
+        <div>
+          <div class="mc-label">Active Operation — Month <span id="mcMonth">1</span></div>
+          <div class="mc-goal" id="mcGoal">—</div>
+        </div>
+        <div class="mc-stats">
+          <div><div class="mc-stat-num" id="mcNext">01</div><div class="mc-stat-label">Next Day</div></div>
+          <div><div class="mc-stat-num" id="mcPct">0%</div><div class="mc-stat-label">Complete</div></div>
+          <div><div class="mc-stat-num" id="mcStreak">0</div><div class="mc-stat-label">Streak</div></div>
+        </div>
+      </div>
+      <div class="gauge"><div class="gauge-fill" id="gaugeFill" style="width:0%;"></div></div>
+      <div class="gauge-ticks"><span>D.01</span><span>D.10</span><span>D.20</span><span>D.30</span></div>
+    </div>
+
+    <div id="phaseContainer"></div>
+
+    <div class="footer-actions">
+      <div class="footer-note" id="strategyNote"></div>
+      <button class="btn btn-primary" id="refineBtn">Complete Operation &amp; Refine</button>
+    </div>
+  </div>
+</div>
+
+<button class="warroom-fab" id="warroomFab">⚡ War Room</button>
+<div class="overlay" id="overlay"></div>
+<div class="warroom-panel" id="warroomPanel">
+  <div class="wr-head">
+    <div class="wr-title">War Room</div>
+    <button class="wr-close" id="wrClose">×</button>
+  </div>
+  <div class="wr-body" id="wrBody">
+    <div class="wr-empty">Ask IDAN anything — tactics, unblocking a problem, sanity checks. Direct answers only.</div>
+  </div>
+  <div class="wr-input-row">
+    <textarea class="wr-input" id="wrInput" placeholder="Ask IDAN..."></textarea>
+    <button class="wr-send" id="wrSend">Send</button>
+  </div>
+</div>
+
+<!-- REFINE MODAL -->
+<div class="modal" id="refineModal">
+  <div class="modal-card">
+    <div class="modal-title">End of Operation Review</div>
+    <div class="modal-text">Give IDAN a straight read on the last 30 days — what worked, what didn't, what changed. This becomes the input for next month's plan.</div>
+    <textarea class="goal-textarea" id="reviewInput" style="min-height:120px;" placeholder="e.g. Stuck to the plan for the first 2 weeks then fell off on outreach tasks. Landed 1 client. Confidence is up, biggest blocker is..."></textarea>
+    <div class="modal-actions">
+      <button class="btn" id="refineCancel">Cancel</button>
+      <button class="btn btn-primary" id="refineSubmit">Generate Next Month</button>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY MODAL -->
+<div class="modal" id="historyModal">
+  <div class="modal-card">
+    <div class="modal-title">Operation Log</div>
+    <div id="historyList"></div>
+    <div class="modal-actions">
+      <button class="btn" id="historyClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+// Model + max_tokens are set server-side in netlify/functions/claude.js
+
+/* ---------------- STORAGE HELPERS (localStorage — persists per browser, not window.storage which is Claude.ai-artifact-only) ---------------- */
+async function stGet(key){
+  try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; }
+  catch(e){ return null; }
+}
+async function stSet(key,val){
+  try{ localStorage.setItem(key, JSON.stringify(val)); return true; }
+  catch(e){ console.error('storage set failed',key,e); return false; }
+}
+async function stDelete(key){
+  try{ localStorage.removeItem(key); }catch(e){}
+}
+async function stListKeys(prefix){
+  try{
+    const keys = [];
+    for(let i=0;i<localStorage.length;i++){
+      const k = localStorage.key(i);
+      if(k && k.startsWith(prefix)) keys.push(k);
+    }
+    return keys;
+  }catch(e){ return []; }
+}
+
+/* ---------------- APP STATE ---------------- */
+let App = {
+  view:'intake',
+  month:1,
+  plan:null,
+  progress:{},
+  chat:[],
+  uploadedFileText:''
+};
+
+/* ---------------- CLAUDE API ---------------- */
+async function callClaude(system, messages, useTools, attempt){
+  attempt = attempt || 1;
+  const body = { system, messages };
+  if(useTools){ body.tools = [{type:'web_search_20250305', name:'web_search'}]; }
+  let res;
+  try{
+    res = await fetch('/.netlify/functions/claude', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body)
+    });
+  }catch(networkErr){
+    if(attempt < 2){
+      await new Promise(r => setTimeout(r, 800));
+      return callClaude(system, messages, useTools, attempt + 1);
+    }
+    const e = new Error('NETWORK_BLOCKED');
+    e.isNetworkBlocked = true;
+    throw e;
+  }
+  if(!res.ok){
+    let detail = res.status + ' ' + res.statusText;
+    try{ const errJson = await res.json(); if(errJson.error && errJson.error.message) detail = errJson.error.message; }catch(e){}
+    throw new Error('API_ERROR: ' + detail);
+  }
+  const data = await res.json();
+  if(data.error){ throw new Error('API_ERROR: ' + (data.error.message || 'unknown')); }
+  const text = (data.content || [])
+    .filter(b => b.type === 'text')
+    .map(b => b.text)
+    .join('\n');
+  return text;
+}
+
+function extractJSON(text){
+  let clean = text.replace(/```json/gi,'').replace(/```/g,'').trim();
+  const start = clean.indexOf('{');
+  const end = clean.lastIndexOf('}');
+  if(start === -1 || end === -1) throw new Error('No JSON found in response');
+  clean = clean.slice(start, end+1);
+  return JSON.parse(clean);
+}
+
+const PLAN_SCHEMA_INSTRUCTIONS = `Output ONLY a single valid JSON object. No markdown fences, no commentary before or after. Every field must respect its word limit or the output will be rejected for length. Schema:
+{
+ "strategy": "string, max 35 words — the core approach and why it works",
+ "phase1Name": "string, max 4 words, uppercase style theme for days 1-7",
+ "phase1Checkpoint": "string, max 20 words — what success/failure looks like by day 7",
+ "phase2Name": "string, max 4 words, theme for days 8-21",
+ "phase2Checkpoint": "string, max 20 words",
+ "phase3Name": "string, max 4 words, theme for days 22-29",
+ "phase3Checkpoint": "string, max 20 words",
+ "reviewPrompt": "string, max 25 words — self-assessment prompt for day 30",
+ "days": [ {"day":1,"task":"string, max 14 words, one specific concrete action","minutes":20,"rest":false}, ... exactly 30 objects, days 1 through 30 in order. Make one day per week (not day 1 or day 30) a lighter rest/reflection day with rest:true. Day 30's task should instruct the person to complete the review. ]
+}`;
+
+const IDAN_PLANNER_PERSONA = `You are IDAN, a direct, tactical strategist. You turn goals into brutally practical 30-day execution plans. No motivational fluff, no vague advice — every task is concrete and doable in a stated amount of time. Escalate intensity across the 30 days: week 1 builds foundation, weeks 2-3 build the core skill/habit, week 4 pushes toward a tangible output. Ground the plan in the research brief provided. ${PLAN_SCHEMA_INSTRUCTIONS}`;
+
+async function researchGoal(goalText){
+  const system = `You are a tactical research analyst. Search the web for current, practical, field-tested methods to achieve the stated goal. Return ONLY a concise brief: 5-8 bullet points covering practical tactics, common pitfalls, and any realistic benchmarks for a 30-day window. Max 150 words total. No preamble, no closing remarks.`;
+  return await callClaude(system, [{role:'user', content:`GOAL:\n${goalText}`}], true);
+}
+
+async function generatePlan(goalText, research){
+  const text = await callClaude(IDAN_PLANNER_PERSONA, [
+    {role:'user', content:`GOAL:\n${goalText}\n\nRESEARCH BRIEF:\n${research}`}
+  ], false);
+  const plan = extractJSON(text);
+  if(!plan.days || plan.days.length !== 30) throw new Error('Plan did not contain exactly 30 days — retry.');
+  return plan;
+}
+
+async function generateRefinedPlan(prevPlan, progress, reviewNotes){
+  const doneDays = Object.keys(progress).filter(d=>progress[d]).map(Number).sort((a,b)=>a-b);
+  const missedDays = [];
+  for(let i=1;i<=30;i++){ if(!progress[i]) missedDays.push(i); }
+  const summary = `PREVIOUS GOAL/STRATEGY: ${prevPlan.strategy}
+DAYS COMPLETED: ${doneDays.length}/30 (${doneDays.join(', ') || 'none'})
+DAYS MISSED: ${missedDays.join(', ') || 'none'}
+PERSON'S SELF-REVIEW: ${reviewNotes}`;
+
+  const research = await callClaude(
+    `You are a tactical research analyst. Based on the person's original goal and their last month's performance, search the web for what to adjust — new tactics, ways to fix the specific blockers they mention. Return ONLY 5-8 concise bullet points, max 150 words, no preamble.`,
+    [{role:'user', content: summary}], true
+  );
+
+  const text = await callClaude(
+    `You are IDAN, refining a returning person's execution plan for a new 30-day cycle. Build on what worked, fix what didn't based on their self-review, and don't repeat exact tasks that already failed without changing the approach. ${PLAN_SCHEMA_INSTRUCTIONS}`,
+    [{role:'user', content:`${summary}\n\nRESEARCH BRIEF:\n${research}`}], false
+  );
+  const plan = extractJSON(text);
+  if(!plan.days || plan.days.length !== 30) throw new Error('Plan did not contain exactly 30 days — retry.');
+  return plan;
+}
+
+/* ---------------- FILE PARSING ---------------- */
+async function extractTextFromFile(file){
+  const ext = file.name.split('.').pop().toLowerCase();
+  if(ext === 'txt' || ext === 'md'){ return await file.text(); }
+  if(ext === 'docx'){
+    const buf = await file.arrayBuffer();
+    const result = await mammoth.extractRawText({arrayBuffer: buf});
+    return result.value;
+  }
+  if(ext === 'pdf'){
+    const buf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({data: buf}).promise;
+    let text = '';
+    for(let i=1; i<=pdf.numPages; i++){
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      text += content.items.map(it => it.str).join(' ') + '\n';
+    }
+    return text;
+  }
+  throw new Error('Unsupported file type: ' + ext);
+}
+
+/* ---------------- VIEW SWITCHING ---------------- */
+function showView(name){
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  App.view = name;
+  document.getElementById('historyBtn').style.display = name === 'dashboard' ? 'inline-block' : 'none';
+  document.getElementById('resetBtn').style.display = name === 'dashboard' ? 'inline-block' : 'none';
+  document.getElementById('warroomFab').style.display = name === 'dashboard' ? 'block' : 'none';
+}
+
+function setStatus(text, color){
+  const el = document.getElementById('statusLine');
+  el.innerHTML = `<span class="dot" style="background:${color};box-shadow:0 0 6px ${color};"></span>${text}`;
+}
+
+/* ---------------- INTAKE LOGIC ---------------- */
+document.getElementById('fileBtn').addEventListener('click', () => document.getElementById('fileInput').click());
+document.getElementById('fileInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if(!file) return;
+  document.getElementById('fileNameDisplay').textContent = 'reading ' + file.name + '...';
+  try{
+    const text = await extractTextFromFile(file);
+    App.uploadedFileText = text;
+    document.getElementById('fileNameDisplay').innerHTML = `<span class="file-name">${file.name}</span> — loaded`;
+  }catch(err){
+    document.getElementById('fileNameDisplay').textContent = 'could not read file: ' + err.message;
+  }
+});
+
+document.getElementById('deployBtn').addEventListener('click', async () => {
+  const typed = document.getElementById('goalInput').value.trim();
+  const goalText = App.uploadedFileText.trim() || typed;
+  const errEl = document.getElementById('intakeError');
+  errEl.textContent = '';
+  if(!goalText){
+    errEl.textContent = 'Give IDAN something to work with — paste your goal or upload a file.';
+    return;
+  }
+  await runGeneration(goalText);
+});
+
+async function runGeneration(goalText){
+  showView('generating');
+  setStatus('RESEARCHING', '#E8A33D');
+  const stageEl = document.getElementById('genStage');
+  const noteEl = document.getElementById('genNote');
+  try{
+    stageEl.textContent = 'SCANNING WEB';
+    noteEl.textContent = 'Pulling practical, field-tested methods for your objective.';
+    const research = await researchGoal(goalText);
+
+    stageEl.textContent = 'DRAFTING OPERATION';
+    noteEl.textContent = 'Building your 30-day plan, escalating week by week.';
+    const plan = await generatePlan(goalText, research);
+
+    App.plan = plan;
+    App.progress = {};
+    App.month = 1;
+    App.chat = [];
+
+    await stSet('idan:meta', {currentMonth: 1});
+    await stSet('idan:month:1', {plan, progress:{}, reviewNotes:''});
+    await stSet('idan:chat', []);
+
+    stageEl.textContent = 'OPERATION READY';
+    noteEl.textContent = 'Deploying dashboard...';
+    setTimeout(() => { renderDashboard(); showView('dashboard'); setStatus('OPERATIONAL','#6FA05A'); }, 500);
+  }catch(err){
+    console.error(err);
+    showView('intake');
+    const errEl = document.getElementById('intakeError');
+    if(err.isNetworkBlocked){
+      errEl.innerHTML = 'Couldn\'t reach the server function at <code>/.netlify/functions/claude</code>. Make sure this site was deployed to Netlify (functions don\'t run on a plain static preview) and that <code>ANTHROPIC_API_KEY</code> is set in Site configuration → Environment variables. Your goal text is still here — try again after checking that.';
+    }else if(String(err.message).startsWith('API_ERROR')){
+      errEl.textContent = 'The API rejected the request: ' + err.message.replace('API_ERROR: ','') + ' — try again.';
+    }else{
+      errEl.textContent = 'Something broke: ' + err.message + ' — your goal text is still here, try Deploy again.';
+    }
+    setStatus('ERROR', '#C4482E');
+  }
+}
+
+/* ---------------- DASHBOARD RENDER ---------------- */
+function computeStats(){
+  const done = Object.keys(App.progress).filter(d => App.progress[d]).length;
+  const pct = Math.round((done/30)*100);
+  let next = 30;
+  for(let i=1;i<=30;i++){ if(!App.progress[i]){ next = i; break; } if(i===30) next = 30; }
+  let streak = 0;
+  for(let i=1;i<=30;i++){ if(App.progress[i]) streak++; else break; }
+  return {done, pct, next, streak};
+}
+
+function renderDashboard(){
+  const plan = App.plan;
+  document.getElementById('mcMonth').textContent = App.month;
+  document.getElementById('mcGoal').textContent = plan.strategy;
+  document.getElementById('strategyNote').textContent = 'STRATEGY LOGGED — MONTH ' + App.month;
+
+  const stats = computeStats();
+  document.getElementById('mcNext').textContent = String(stats.next).padStart(2,'0');
+  document.getElementById('mcPct').textContent = stats.pct + '%';
+  document.getElementById('mcStreak').textContent = stats.streak;
+  document.getElementById('gaugeFill').style.width = stats.pct + '%';
+
+  const phases = [
+    {name: plan.phase1Name, range:'01–07', checkpoint: plan.phase1Checkpoint, days: plan.days.slice(0,7)},
+    {name: plan.phase2Name, range:'08–21', checkpoint: plan.phase2Checkpoint, days: plan.days.slice(7,21)},
+    {name: plan.phase3Name, range:'22–29', checkpoint: plan.phase3Checkpoint, days: plan.days.slice(21,29)},
+    {name: 'FINAL REVIEW', range:'30', checkpoint: plan.reviewPrompt, days: plan.days.slice(29,30)}
+  ];
+
+  const container = document.getElementById('phaseContainer');
+  container.innerHTML = '';
+  phases.forEach(phase => {
+    const block = document.createElement('div');
+    block.className = 'phase-block';
+    block.innerHTML = `
+      <div class="phase-head">
+        <div class="phase-name">${phase.name}</div>
+        <div class="phase-range">DAYS ${phase.range}</div>
+      </div>
+      <div class="phase-checkpoint">▸ ${phase.checkpoint}</div>
+      <div class="day-grid"></div>
+    `;
+    const grid = block.querySelector('.day-grid');
+    phase.days.forEach(d => {
+      const card = document.createElement('div');
+      const isDone = !!App.progress[d.day];
+      card.className = 'day-card' + (isDone ? ' done' : '') + (d.rest ? ' rest' : '');
+      card.innerHTML = `
+        <div class="day-header-row">
+          <div>
+            <div class="day-top">
+              <span class="day-num">D.${String(d.day).padStart(2,'0')}${d.rest ? ' · REST' : ''}</span>
+              <span class="day-min">${d.minutes ? d.minutes + ' min' : ''}</span>
+            </div>
+            <div class="day-task">${d.task}</div>
+          </div>
+          <div class="check"></div>
+        </div>
+      `;
+      card.addEventListener('click', () => toggleDay(d.day));
+      grid.appendChild(card);
+    });
+    container.appendChild(block);
+  });
+}
+
+async function toggleDay(dayNum){
+  App.progress[dayNum] = !App.progress[dayNum];
+  renderDashboard();
+  const key = 'idan:month:' + App.month;
+  const record = await stGet(key) || {plan: App.plan, progress:{}, reviewNotes:''};
+  record.progress = App.progress;
+  await stSet(key, record);
+}
+
+/* ---------------- REFINE FLOW ---------------- */
+document.getElementById('refineBtn').addEventListener('click', () => {
+  document.getElementById('refineModal').classList.add('open');
+});
+document.getElementById('refineCancel').addEventListener('click', () => {
+  document.getElementById('refineModal').classList.remove('open');
+});
+document.getElementById('refineSubmit').addEventListener('click', async () => {
+  const notes = document.getElementById('reviewInput').value.trim();
+  document.getElementById('refineModal').classList.remove('open');
+  showView('generating');
+  setStatus('REFINING', '#E8A33D');
+  const stageEl = document.getElementById('genStage');
+  const noteEl = document.getElementById('genNote');
+  try{
+    const key = 'idan:month:' + App.month;
+    const record = await stGet(key) || {plan: App.plan, progress: App.progress, reviewNotes:''};
+    record.reviewNotes = notes;
+    await stSet(key, record);
+
+    stageEl.textContent = 'ANALYZING PERFORMANCE';
+    noteEl.textContent = 'Reviewing what worked and what didn\'t.';
+
+    stageEl.textContent = 'SCANNING WEB';
+    noteEl.textContent = 'Adjusting tactics based on your results.';
+    const newPlan = await generateRefinedPlan(App.plan, App.progress, notes);
+
+    App.month += 1;
+    App.plan = newPlan;
+    App.progress = {};
+
+    await stSet('idan:meta', {currentMonth: App.month});
+    await stSet('idan:month:' + App.month, {plan: newPlan, progress:{}, reviewNotes:''});
+
+    stageEl.textContent = 'OPERATION READY';
+    noteEl.textContent = 'Month ' + App.month + ' deployed.';
+    setTimeout(() => { renderDashboard(); showView('dashboard'); setStatus('OPERATIONAL','#6FA05A'); }, 500);
+  }catch(err){
+    console.error(err);
+    showView('dashboard');
+    renderDashboard();
+    setStatus('OPERATIONAL','#6FA05A');
+    const msg = err.isNetworkBlocked
+      ? 'Couldn\'t reach /.netlify/functions/claude — check that the site is deployed on Netlify and ANTHROPIC_API_KEY is set, then try again.'
+      : 'Refinement failed: ' + err.message + ' — try again from the Complete Operation button.';
+    alert(msg);
+  }
+});
+
+/* ---------------- WAR ROOM ---------------- */
+const warroomPanel = document.getElementById('warroomPanel');
+const overlay = document.getElementById('overlay');
+document.getElementById('warroomFab').addEventListener('click', () => {
+  warroomPanel.classList.add('open');
+  overlay.classList.add('open');
+});
+document.getElementById('wrClose').addEventListener('click', closeWarRoom);
+overlay.addEventListener('click', closeWarRoom);
+function closeWarRoom(){
+  warroomPanel.classList.remove('open');
+  overlay.classList.remove('open');
+}
+
+function renderChat(){
+  const body = document.getElementById('wrBody');
+  if(App.chat.length === 0){
+    body.innerHTML = '<div class="wr-empty">Ask IDAN anything — tactics, unblocking a problem, sanity checks. Direct answers only.</div>';
+    return;
+  }
+  body.innerHTML = '';
+  App.chat.forEach(m => {
+    const div = document.createElement('div');
+    div.className = 'wr-msg ' + (m.role === 'user' ? 'wr-msg-user' : 'wr-msg-assistant');
+    div.innerHTML = `<div class="wr-msg-role">${m.role === 'user' ? 'You' : 'IDAN'}</div>${escapeHtml(m.content).replace(/\n/g,'<br>')}`;
+    body.appendChild(div);
+  });
+  body.scrollTop = body.scrollHeight;
+}
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+async function sendWarRoomMessage(){
+  const input = document.getElementById('wrInput');
+  const text = input.value.trim();
+  if(!text) return;
+  input.value = '';
+  App.chat.push({role:'user', content:text});
+  renderChat();
+  await stSet('idan:chat', App.chat);
+
+  const body = document.getElementById('wrBody');
+  const thinking = document.createElement('div');
+  thinking.className = 'wr-thinking';
+  thinking.textContent = 'IDAN IS THINKING...';
+  body.appendChild(thinking);
+  body.scrollTop = body.scrollHeight;
+  document.getElementById('wrSend').disabled = true;
+
+  try{
+    const stats = computeStats();
+    const system = `You are IDAN, in the WAR ROOM — a direct tactical advisor. The person's current operation: "${App.plan.strategy}". They are on day ${stats.next} of 30, ${stats.pct}% complete, month ${App.month}. Answer tactically and directly — give a real opinion, not a menu of vague options. If a question needs current info, use web search. Keep answers under ~120 words unless the person explicitly asks for more depth.`;
+    const messages = App.chat.map(m => ({role: m.role, content: m.content}));
+    const reply = await callClaude(system, messages, true);
+    App.chat.push({role:'assistant', content: reply || '(no response — try rephrasing)'});
+  }catch(err){
+    App.chat.push({role:'assistant', content: 'Comms error: ' + err.message});
+  }
+  await stSet('idan:chat', App.chat);
+  renderChat();
+  document.getElementById('wrSend').disabled = false;
+}
+document.getElementById('wrSend').addEventListener('click', sendWarRoomMessage);
+document.getElementById('wrInput').addEventListener('keydown', (e) => {
+  if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendWarRoomMessage(); }
+});
+
+/* ---------------- HISTORY ---------------- */
+document.getElementById('historyBtn').addEventListener('click', async () => {
+  const meta = await stGet('idan:meta');
+  const listEl = document.getElementById('historyList');
+  listEl.innerHTML = '';
+  if(!meta){ listEl.innerHTML = '<div class="modal-text">No history yet.</div>'; }
+  else{
+    for(let m=1; m<=meta.currentMonth; m++){
+      const rec = await stGet('idan:month:' + m);
+      if(!rec) continue;
+      const done = Object.values(rec.progress || {}).filter(Boolean).length;
+      const row = document.createElement('div');
+      row.className = 'history-row';
+      row.innerHTML = `<span class="hn">MONTH ${m} — ${done}/30 COMPLETE</span><br>${rec.plan.strategy}`;
+      listEl.appendChild(row);
+    }
+  }
+  document.getElementById('historyModal').classList.add('open');
+});
+document.getElementById('historyClose').addEventListener('click', () => {
+  document.getElementById('historyModal').classList.remove('open');
+});
+
+/* ---------------- RESET ---------------- */
+document.getElementById('resetBtn').addEventListener('click', async () => {
+  if(!confirm('This wipes your entire operation history. Are you sure?')) return;
+  const keys = await stListKeys('idan:');
+  for(const k of keys){ await stDelete(k); }
+  App = {view:'intake', month:1, plan:null, progress:{}, chat:[], uploadedFileText:''};
+  document.getElementById('goalInput').value = '';
+  document.getElementById('fileNameDisplay').textContent = 'no file selected';
+  showView('intake');
+  setStatus('STANDBY', '#6FA05A');
+});
+
+/* ---------------- INIT ---------------- */
+async function init(){
+  setStatus('STANDBY', '#6FA05A');
+  try{
+    const meta = await stGet('idan:meta');
+    if(meta && meta.currentMonth){
+      const rec = await stGet('idan:month:' + meta.currentMonth);
+      if(rec && rec.plan){
+        App.month = meta.currentMonth;
+        App.plan = rec.plan;
+        App.progress = rec.progress || {};
+        App.chat = (await stGet('idan:chat')) || [];
+        renderDashboard();
+        renderChat();
+        showView('dashboard');
+        setStatus('OPERATIONAL', '#6FA05A');
+        return;
+      }
+    }
+  }catch(e){ console.error(e); }
+  showView('intake');
+}
+init();
+</script>
+</body>
+</html>
